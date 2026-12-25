@@ -1,0 +1,15 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # 실제 MySQL과 함께 앱을 실행한 뒤 API를 검사합니다.
+      - run: docker compose up --build -d
+      - run: node --test tests/api.test.mjs
+      - if: failure()
+        run: docker compose logs

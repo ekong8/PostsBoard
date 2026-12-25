@@ -1,30 +1,30 @@
 @model PostsBoard.ViewModel.RegisterViewModel
-
-<div class="text text-center text-secondary">
-<h2>Sign-up</h2>
-</div>
-<div class="col-7 m-auto">
-    <form class="form-horizontal" method="post" asp-controller="Account" asp-action="Register">
-        <div class="form-group">
-            <label for="username" class="col-form-label text-secondary">User ID</label>
-            <input name="username" type="email" asp-for="UserName" placeholder="example@gmail.com" class="form-control" />
-            <span class="text-danger" asp-validation-for="UserName"></span>
+@{
+    ViewData["Title"] = "Sign up";
+}
+<div class="narrow">
+    <h1>Sign up</h1>
+    <form class="stack" method="post" asp-controller="Account" asp-action="Register">
+        <div class="field">
+            <label asp-for="UserName">User ID</label>
+            <input name="username" type="email" asp-for="UserName" placeholder="example@gmail.com" autocomplete="email" required />
+            <span class="field-error" asp-validation-for="UserName"></span>
         </div>
-        <div class="form-group">
-            <label for="fullname" class="col-form-label text-secondary">User Name</label>
-            <input name="fullname" type="text" asp-for="FullName" placeholder="Full Name" class="form-control" />
-            <span class="text-danger" asp-validation-for="FullName"></span>
+        <div class="field">
+            <label asp-for="FullName">User name</label>
+            <input name="fullname" type="text" asp-for="FullName" placeholder="Full name" autocomplete="name" required />
+            <span class="field-error" asp-validation-for="FullName"></span>
         </div>
-        <div class="form-group">
-            <label for="password" class="col-form-label text-secondary">Password</label>
-            <input name="password" type="password" asp-for="Password" class="form-control" />
-            <span class="text-danger" asp-validation-for="Password"></span>
+        <div class="field">
+            <label asp-for="Password">Password</label>
+            <input name="password" type="password" asp-for="Password" autocomplete="new-password" minlength="8" required />
+            <span class="hint">8 characters or more. This is a demo site, so use a password you do not use elsewhere.</span>
+            <span class="field-error" asp-validation-for="Password"></span>
         </div>
-
-        <div class="form-group">
-            <button type="submit" class="btn btn-success">Create</button>
-            <a class="btn btn-secondary" asp-controller="Home" asp-action="Index">Cancel</a>
+        <div class="actions">
+            <button type="submit" class="button">Create</button>
+            <a class="button button-quiet" asp-controller="Home" asp-action="Index">Cancel</a>
         </div>
     </form>
-
+    <p class="aside">Already have an account? <a asp-controller="Account" asp-action="Login">Login</a></p>
 </div>

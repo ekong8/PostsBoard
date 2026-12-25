@@ -1,0 +1,2 @@
+# 외부 라이브러리는 GitHub 언어 통계에서 제외합니다.
+wwwroot/lib/** linguist-vendored

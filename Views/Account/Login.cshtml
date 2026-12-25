@@ -1,26 +1,25 @@
 @model PostsBoard.ViewModel.LoginViewModel
-
-<h2 class="text text-center text-secondary">Login</h2>
-
-    <div class="col-4 m-auto">
-        <div class="text-danger" asp-validation-summary="ModelOnly"></div>
-        <form class="form-horizontal" method="post" asp-controller="Account" asp-action="Login">
-            <div class="form-group">
-                <label for="username" class="col-form-label text-secondary">User ID</label>
-                <input name="username" type="email" placeholder="example@gmail.com" class="form-control" />
-                <span class="text-danger" asp-validation-for="UserName"></span>
-            </div>
-            <div class="form-group">
-                <label for="password" class="col-form-label text-secondary">Password</label>
-                <input name="password" type="password" class="form-control" />
-                <span class="text-danger" asp-validation-for="Password"></span>
-            </div>
-        
-            <div class="form-group">
-                <button type="submit" class="btn btn-success">Login</button>
-                <a class="btn btn-secondary" asp-controller="Home" asp-action="Index">Cancel</a>
-            </div>
-        </form>
-    </div>
-
-
+@{
+    ViewData["Title"] = "Login";
+}
+<div class="narrow">
+    <h1>Login</h1>
+    <form class="stack" method="post" asp-controller="Account" asp-action="Login">
+        <div class="form-error" asp-validation-summary="ModelOnly"></div>
+        <div class="field">
+            <label for="username">User ID</label>
+            <input id="username" name="username" type="email" value="@Model?.UserName" placeholder="example@gmail.com" autocomplete="email" required />
+            <span class="field-error" asp-validation-for="UserName"></span>
+        </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <span class="field-error" asp-validation-for="Password"></span>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button">Login</button>
+            <a class="button button-quiet" asp-controller="Home" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+    <p class="aside">New here? <a asp-controller="Account" asp-action="Register">Create an account</a></p>
+</div>

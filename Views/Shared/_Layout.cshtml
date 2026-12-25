@@ -1,77 +1,65 @@
 @using PostsBoard.Filters
-
+@{
+    var loggedIn = Context.Session.GetUserId() != null;
+    var section = ViewContext.RouteData.Values["controller"]?.ToString();
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PostsBoard</title>
+    <title>@(ViewData["Title"] == null ? "PostsBoard" : ViewData["Title"] + " - PostsBoard")</title>
+    <meta name="description" content="A web board with posts, comments and likes, built with ASP.NET Core and MySQL." />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.3.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">PostsBoard</a>
-                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex flex-sm-row-reverse">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Post" asp-action="Index">Post</a>
-                        </li>
-                    </ul>
-                </div>
-                @if (Context.Session.GetUserId() == null)
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3C21 15 12 20.5 12 20.5Z" /></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 4.5V11h-6.5" /></symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16.5 4 20 7.5 8.5 19 4 20Z" /></symbol>
+    </svg>
+
+    <header class="site-header">
+        <div class="wrap">
+            <a class="wordmark" asp-controller="Home" asp-action="Index"><span class="mark" aria-hidden="true"></span>PostsBoard</a>
+            <nav class="site-nav" aria-label="Main">
+                <a asp-controller="Home" asp-action="Index" aria-current="@(section == "Home" ? "page" : null)">Home</a>
+                <a asp-controller="Post" asp-action="Index" aria-current="@(section == "Post" ? "page" : null)">Posts</a>
+            </nav>
+            <div class="account">
+                @if (loggedIn)
                 {
-                    <div class="nav-item">
-                        <ul class="nav navbar-nav navbar-right">
-                            <li>
-                                <a class="btn btn-outline-success mr-4" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
-                            </li>
-                            <li>
-                                <a class="btn btn-outline-success mr-4" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
-                            </li>
-                        </ul>
-                    </div>
+                    <form method="post" asp-controller="Account" asp-action="Logout">
+                        <button type="submit" class="button button-quiet">Logout</button>
+                    </form>
                 }
                 else
                 {
-                    <div class="nav-item">
-                        <ul class="nav navbar-nav navbar-right">
-                            <li>
-                                <form method="post" asp-controller="Account" asp-action="Logout">
-                                    <button type="submit" class="btn btn-outline-success mr-4">Logout</button>
-                                </form>
-                            </li>
-                        </ul>
-                    </div>
+                    <a class="button button-quiet" asp-controller="Account" asp-action="Login">Login</a>
+                    <a class="button" asp-controller="Account" asp-action="Register">Register</a>
                 }
             </div>
-        </nav>
+        </div>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2021 - PostsBoard - <a asp-area="" asp-controller="Post" asp-action="Index">Post Board</a>
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>&copy; 2021-2026 Eunbi Kong</p>
+            <p><a asp-controller="Post" asp-action="Index">Post board</a> <a href="https://github.com/ekong8/PostsBoard">GitHub</a></p>
         </div>
     </footer>
 
+    <p id="notice" class="notice" role="alert" hidden></p>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.min.js"></script>
-    <script src="~/lib/Trumbowyg/trumbowyg.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>

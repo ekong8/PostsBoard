@@ -1,36 +1,48 @@
-<div class="row">
-    <div class="col-10 offset-1">
-        <div class="jumbotron">
-            <h1 class="display-4">PostsBoard</h1>
-            <p>A web board built with ASP.NET Core, C#, MySQL and jQuery.</p>
-            <hr class="my-3" />
-            <p class="mb-4">Log in with the demo account below, or register your own.</p>
-            <p class="lead">
-                <a class="btn btn-success btn-lg" href="/Post/Index" role="button">
-                    <svg viewBox="0 0 16 16" width="1em" height="1em" focusable="false" role="img" aria-label="info square" xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="bi-info-square b-icon bi mr-2 btn-icon text-main">
-                        <g data-v-e5edced8="">
-                            <path fill-rule="evenodd" d="M14 1H2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"></path>
-                            <path fill-rule="evenodd" d="M14 1H2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"></path>
-                            <path d="M8.93 6.588l-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588z"></path>
-                            <circle cx="8" cy="4.5" r="1"></circle>
-                        </g>
-                    </svg>Open the board
-                </a>
-            </p>
-            
+@using PostsBoard.Data
+@using PostsBoard.Filters
+@{
+    var loggedIn = Context.Session.GetUserId() != null;
+}
+<section class="hero">
+    <div class="wrap">
+        <div>
+            <h1>Pin a post. Start a conversation.</h1>
+            <p>PostsBoard is a web board for notices, questions and free talk, built with ASP.NET Core, C#, MySQL and jQuery.</p>
+            <a class="button button-light button-big" asp-controller="Post" asp-action="Index">Open the board</a>
         </div>
-    </div>
-</div>
-<div class="row">
-    <div class="col-10 offset-1">
-        <div class="card text-center border-success text-success">
-            <div class="card-body">
-                <h5 class="card-title">Demo account</h5>
-                <p class="card-text">
-                    Username: @PostsBoard.Data.DbSeeder.DemoUserName<br />
-                    Password: @PostsBoard.Data.DbSeeder.DemoPassword
-                </p>
+        <div class="notes">
+            <span class="note note-back" aria-hidden="true"></span>
+            <span class="note note-middle" aria-hidden="true"></span>
+            <div class="note note-front">
+                <h2>Demo account</h2>
+                <dl>
+                    <dt>Username</dt><dd>@DbSeeder.DemoUserName</dd>
+                    <dt>Password</dt><dd>@DbSeeder.DemoPassword</dd>
+                </dl>
+                @if (!loggedIn)
+                {
+                    <form method="post" asp-controller="Account" asp-action="Login">
+                        <input type="hidden" name="username" value="@DbSeeder.DemoUserName" />
+                        <input type="hidden" name="password" value="@DbSeeder.DemoPassword" />
+                        <button type="submit" class="button button-wide">Log in as Demo User</button>
+                    </form>
+                }
             </div>
         </div>
     </div>
-</div>
+</section>
+
+<section class="wrap features">
+    <div>
+        <h2>Find a post fast</h2>
+        <p>Filter the list by title, category or writer as you type, and preview a post without leaving the page.</p>
+    </div>
+    <div>
+        <h2>Talk in comments</h2>
+        <p>Add, edit, delete and like comments. Only the comment list is reloaded, not the whole page.</p>
+    </div>
+    <div>
+        <h2>Own what you write</h2>
+        <p>Only the writer can edit or delete a post or comment, and the server checks it on every request.</p>
+    </div>
+</section>

@@ -35,6 +35,11 @@ namespace PostsBoard
                 app.UseExceptionHandler("/Home/Error");
             }
 
+            // 없는 글이나 주소는 빈 화면 대신 안내 화면을 보여 줍니다. API는 상태 코드만 돌려줍니다.
+            app.UseWhen(
+                context => !context.Request.Path.StartsWithSegments("/api"),
+                branch => branch.UseStatusCodePagesWithReExecute("/Home/Error"));
+
             app.UseStaticFiles();
             app.UseSession();
             app.UseRouting();

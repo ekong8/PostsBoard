@@ -1,0 +1,32 @@
+@model EditPostViewModel
+@* 글 쓰기와 수정이 함께 쓰는 입력 화면입니다. Post가 없으면 새 글입니다. *@
+@{
+    var post = Model.Post;
+}
+<form id="post-form" class="stack"
+      data-method="@(post == null ? "POST" : "PUT")"
+      data-url="@(post == null ? "/api/posts/add" : $"/api/posts/{post.PostID}")"
+      data-next="@(post == null ? "/Post/Index" : $"/Post/{post.PostID}")">
+    <div class="field">
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" value="@post?.Title" required />
+    </div>
+    <div class="field">
+        <label for="category">Category</label>
+        <select id="category" name="CategoryID" required>
+            <option value="">Select a category</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category.CategoryID" selected="@(category.CategoryID == post?.CategoryID)">@category.CategoryName</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label for="content">Content</label>
+        <textarea id="content" name="content" rows="14" required>@post?.Content</textarea>
+    </div>
+    <div class="actions">
+        <button type="submit" class="button">Save</button>
+        <a class="button button-quiet" href="@(post == null ? "/Post/Index" : $"/Post/{post.PostID}")">Cancel</a>
+    </div>
+</form>
