@@ -3,7 +3,7 @@
 글, 댓글, 좋아요 기능이 있는 회원제 게시판입니다.
 화면을 만드는 컨트롤러와 데이터를 처리하는 REST API를 나누고, 댓글은 페이지를 새로고침하지 않고 갱신합니다.
 
-- **데모:** (배포 후 주소를 넣어 주세요)
+- **데모:** https://postsboard.onrender.com
 - **데모 계정:** `demo@postsboard.com` / `demo1234`
 - **개발:** 2021.02 1인 개발, 2026.12 보안 개선
 - **기술:** C#, ASP.NET Core 3.1 MVC, Entity Framework Core, MySQL, jQuery, Bootstrap, Docker
