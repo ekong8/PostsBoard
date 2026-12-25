@@ -132,6 +132,11 @@ test("댓글을 쓰고 수정하고 삭제할 수 있다", async () => {
   await writer.request("POST", `/api/posts/addcomment?postId=${postID}`, { json: { content: "Hi" } })
   const [commentId] = await commentIds(postID)
 
+  const listed = (await writer.request("GET", "/api/posts/listcomment")).data().find((c) => c.commentID === commentId)
+  assert.equal(listed.content, "Hi")
+  assert.equal(listed.postID, postID)
+  assert.equal((await createClient()("GET", "/api/posts/listcomment")).status, 401)
+
   const updated = await writer.request("PUT", `/api/posts/comment/${commentId}`, { json: { content: "Edited" } })
   assert.equal(updated.data().content, "Edited")
   assert.equal((await writer.request("DELETE", `/api/posts/comment/${commentId}`)).status, 200)

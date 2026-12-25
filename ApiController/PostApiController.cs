@@ -141,6 +141,10 @@ namespace PostsBoard.ApiController
 
         // ---------- 댓글 ----------
 
+        [HttpGet("listcomment")]
+        public IActionResult GetComments() =>
+            Ok(context.Comments.OrderBy(c => c.CommentID).ToList().Select(ToResponse));
+
         [HttpPost("addcomment")]
         public async Task<IActionResult> AddComment(int postId, [FromBody] PostCommentInputModel inputModel)
         {
