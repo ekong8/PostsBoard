@@ -1,12 +1,9 @@
-﻿@model Post
+@model Post
 
-@using PostsBoard.Data
-@using Microsoft.AspNetCore.Http
-@inject PostDbContext Context
+@using PostsBoard.Filters
 
 @{
-    var userId = Html.ViewContext.HttpContext.Session.GetInt32("USER_LOGIN_KEY");
-    var currentUser = Context.Users.SingleOrDefault(u => u.UserID == userId);
+    var isOwner = Model.UserID == Context.Session.GetUserId();
 }
 
 <div class="row">
@@ -36,8 +33,11 @@
             <div class="d-flex justify-content-between px-3">
                 <div id="post-btn-block">
                     <a class="btn btn-success mx-1" asp-controller="Post" asp-action="Index">List</a>
-                    <a class="btn btn-success mx-1" asp-controller="Post" asp-action="EditPost" asp-route-id="@Model.PostID">Edit</a>
-                    <a class="btn btn-danger text-light mx-1" id="delete-post">Delete</a>
+                    @if (isOwner)
+                    {
+                        <a class="btn btn-success mx-1" asp-controller="Post" asp-action="EditPost" asp-route-id="@Model.PostID">Edit</a>
+                        <a class="btn btn-danger text-light mx-1" id="delete-post">Delete</a>
+                    }
                 </div>
                 <div id="post-actions" class="d-flex align-content-end">
                     <div class="d-inline-block text-secondary">
@@ -101,7 +101,7 @@
                     </div>
                     <div class="row">
                         <div class="col text-center text-truncate text-capitalize px-3 pt-3">
-                            @currentUser.FullName
+                            @ViewBag.CurrentUserName
                         </div>
                     </div>
                 </div>

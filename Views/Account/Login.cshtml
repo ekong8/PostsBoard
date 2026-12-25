@@ -1,4 +1,4 @@
-﻿@model PostsBoard.ViewModel.LoginViewModel
+@model PostsBoard.ViewModel.LoginViewModel
 
 <h2 class="text text-center text-secondary">Login</h2>
 
@@ -18,7 +18,7 @@
         
             <div class="form-group">
                 <button type="submit" class="btn btn-success">Login</button>
-                <button type="button" class="btn btn-secondary" href="/Home/Index">Cancel</button>
+                <a class="btn btn-secondary" asp-controller="Home" asp-action="Index">Cancel</a>
             </div>
         </form>
     </div>

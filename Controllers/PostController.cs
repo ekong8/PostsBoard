@@ -1,112 +1,72 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using PostsBoard.Data;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using PostsBoard.InputModels;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using PostsBoard.Data;
+using PostsBoard.Filters;
 using PostsBoard.ViewModel;
-using System;
 
 namespace PostsBoard.Controllers
 {
+    // 화면만 담당합니다. 글과 댓글의 저장·수정·삭제는 ApiController/PostApiController.cs에 있습니다.
+    [RequireLogin]
     public class PostController : Controller
     {
-        private PostDbContext Context { get; set; }
+        private readonly PostDbContext context;
+
         public PostController(PostDbContext context)
         {
-            Context = context;
+            this.context = context;
         }
-        //For Post View
-        public IActionResult Index()
+
+        public IActionResult Index() => View();
+
+        [HttpGet("Post/{id:int}")]
+        public async Task<IActionResult> DetailPost(int id)
         {
-            if (HttpContext.Session.GetInt32("USER_LOGIN_KEY") == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
+            // 값을 읽어서 1을 더해 저장하면 동시에 열었을 때 조회수가 빠질 수 있어 DB에서 바로 더합니다.
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Posts SET Views = Views + 1 WHERE PostID = {id}");
 
-            return View("Index");
+            var post = context.Posts.SingleOrDefault(p => p.PostID == id);
+            if (post == null)
+            {
+                return NotFound();
+            }
+            var userId = HttpContext.Session.GetUserId();
+            ViewBag.CurrentUserName = context.Users.Where(u => u.UserID == userId).Select(u => u.FullName).SingleOrDefault();
+            return View("PostDetails", post);
         }
 
-        [HttpGet("Post/{id}")]
-        public async Task<IActionResult> DetailPost([FromRoute(Name = "id")] int id)
-        {
-            if (HttpContext.Session.GetInt32("USER_LOGIN_KEY") == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
-
-            //found post
-            var found = Context.Posts.SingleOrDefault(p => p.PostID == id);
-            //increase view count
-            found.Views += 1;
-            await Context.SaveChangesAsync();
-
-            return View("PostDetails", found);
-        }
-
-        public IActionResult AddPost()
-        {
-            if (HttpContext.Session.GetInt32("USER_LOGIN_KEY") == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
-
-            //Show for post categories list
-            var list = Context.PostCategories.ToList();
-
-            return View(list);
-        }
-
-        [HttpPost] //Detail of function is in API controller
-        public IActionResult AddPost(PostInputModel model)
-        {
-            if (HttpContext.Session.GetInt32("USER_LOGIN_KEY") == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
-
-            return RedirectToAction("Index");
-        }
+        public IActionResult AddPost() => View(context.PostCategories.ToList());
 
         public IActionResult EditPost(int id)
         {
-            if (HttpContext.Session.GetInt32("USER_LOGIN_KEY") == null)
+            var post = context.Posts.SingleOrDefault(p => p.PostID == id);
+            if (post == null)
             {
-                return RedirectToAction("Login", "Account");
+                return NotFound();
+            }
+            if (post.UserID != HttpContext.Session.GetUserId())
+            {
+                return RedirectToAction("DetailPost", new { id });
             }
 
-            var post = Context.Posts.SingleOrDefault(p => p.PostID == id);
-            var list = Context.PostCategories.ToList();
-
-            return View(
-                "EditPost",
-                new EditPostViewModel
-                {
-                    Post = post,
-                    Categories = list
-                }
-            );
-        }
-
-        public IActionResult DeletePost()
-        {
-            if (HttpContext.Session.GetInt32("USER_LOGIN_KEY") == null)
+            return View("EditPost", new EditPostViewModel
             {
-                return RedirectToAction("Login", "Account");
-            }
-
-            return RedirectToAction("Index");
+                Post = post,
+                Categories = context.PostCategories.ToList()
+            });
         }
 
-        //For Post Comment view
-
-        public IActionResult CommentListPartial(
-            int postId
-        )
+        public IActionResult CommentListPartial(int postId)
         {
-            var comments = Context.Posts.Single(p => p.PostID == postId).Comments;
-
-            return PartialView("_CommentList", comments);
+            var post = context.Posts.SingleOrDefault(p => p.PostID == postId);
+            if (post == null)
+            {
+                return NotFound();
+            }
+            return PartialView("_CommentList", post.Comments);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿@model PostsBoard.Models.User
+@model PostsBoard.ViewModel.RegisterViewModel
 
 <div class="text text-center text-secondary">
 <h2>Sign-up</h2>
@@ -23,7 +23,7 @@
 
         <div class="form-group">
             <button type="submit" class="btn btn-success">Create</button>
-            <a class="btn btn-secondary" href="#">Cancel</a>
+            <a class="btn btn-secondary" asp-controller="Home" asp-action="Index">Cancel</a>
         </div>
     </form>
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -14,6 +14,6 @@ namespace PostsBoard.Models
         [Required]
         public string FullName { get; set; }
         [Required]
-        public string Password { get; set; }
+        public string Password { get; set; } // 비밀번호 해시. 원래 비밀번호는 저장하지 않습니다.
     }
 }

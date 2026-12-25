@@ -1,4 +1,9 @@
-﻿@model IEnumerable<PostComment>
+@model IEnumerable<PostComment>
+@using PostsBoard.Filters
+
+@{
+    var userId = Context.Session.GetUserId();
+}
 
 <div class="comment-list">
     @foreach (var comment in Model)
@@ -44,12 +49,15 @@
                         <span class="small font-weight-bold"><sub class="like-count">@comment.Likes</sub></span>
                     </div>
                     <div class="idle-btn-block">
-                        <div class="edit-btn btn btn-sm btn-outline-success font-weight-bold ml-2">
-                            Edit
-                        </div>
-                        <div class="delete-btn btn btn-sm btn-outline-secondary ml-1 font-weight-bold">
-                            Delete
-                        </div>
+                        @if (comment.UserID == userId)
+                        {
+                            <div class="edit-btn btn btn-sm btn-outline-success font-weight-bold ml-2">
+                                Edit
+                            </div>
+                            <div class="delete-btn btn btn-sm btn-outline-secondary ml-1 font-weight-bold">
+                                Delete
+                            </div>
+                        }
                     </div>
                     <div class="edited-btn-block">
                         <div class="save-btn btn btn-sm btn-outline-primary font-weight-bold ml-2">

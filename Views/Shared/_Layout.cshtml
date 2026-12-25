@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Http
+@using PostsBoard.Filters
 
 <!DOCTYPE html>
 <html lang="en">
@@ -29,7 +29,7 @@
                         </li>
                     </ul>
                 </div>
-                @if (Context.Session.GetInt32("USER_LOGIN_KEY") == null)
+                @if (Context.Session.GetUserId() == null)
                 {
                     <div class="nav-item">
                         <ul class="nav navbar-nav navbar-right">
@@ -47,7 +47,9 @@
                     <div class="nav-item">
                         <ul class="nav navbar-nav navbar-right">
                             <li>
-                                <a class="btn btn-outline-success mr-4" asp-area="" asp-controller="Account" asp-action="Logout">Logout</a>
+                                <form method="post" asp-controller="Account" asp-action="Logout">
+                                    <button type="submit" class="btn btn-outline-success mr-4">Logout</button>
+                                </form>
                             </li>
                         </ul>
                     </div>

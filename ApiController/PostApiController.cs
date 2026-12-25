@@ -1,18 +1,19 @@
-﻿using Microsoft.AspNetCore.Http;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PostsBoard.Data;
+using PostsBoard.Filters;
 using PostsBoard.InputModels;
 using PostsBoard.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace PostsBoard.ApiController
 {
     [Route("api/posts")]
     [ApiController]
+    [RequireLogin]
     public class PostApiController : ControllerBase
     {
         private readonly PostDbContext context;
@@ -21,179 +22,191 @@ namespace PostsBoard.ApiController
         {
             this.context = context;
         }
-        //CRUD for Post
-        [HttpGet] // Show post list
-        public IEnumerable<Post> GetPosts()
+
+        // RequireLogin을 통과했으므로 항상 값이 있습니다.
+        private int CurrentUserId => HttpContext.Session.GetUserId().Value;
+
+        // 화면에 필요한 값만 골라 보냅니다.
+        // Post를 그대로 보내면 연결된 User의 이메일과 비밀번호까지 응답에 포함됩니다.
+        private static object ToResponse(Post post) => new
         {
-            return context.Posts.ToList();
+            post.PostID,
+            post.Title,
+            post.Content,
+            post.Views,
+            post.Likes,
+            post.PostedDate,
+            post.LastUpdatedDate,
+            Category = new { post.Category.CategoryID, post.Category.CategoryName },
+            User = new { post.User.UserID, post.User.FullName }
+        };
+
+        private static object ToResponse(PostComment comment) => new
+        {
+            comment.CommentID,
+            comment.PostID,
+            comment.Content,
+            comment.Likes,
+            comment.CommentedDate
+        };
+
+        // ---------- 글 ----------
+
+        [HttpGet]
+        public IActionResult GetPosts() =>
+            Ok(context.Posts.OrderByDescending(p => p.PostID).ToList().Select(ToResponse));
+
+        [HttpGet("{id:int}")]
+        public IActionResult GetPostByID(int id)
+        {
+            var post = context.Posts.SingleOrDefault(p => p.PostID == id);
+            return post == null ? NotFound() : (IActionResult)Ok(ToResponse(post));
         }
 
-        [HttpGet("{id}")] //For Detail Post
-        public Post GetPostByID(int id)
-        {
-            return context.Posts.SingleOrDefault(p => p.PostID == id);
-        }
-
-        // POST /api/posts/add
         [HttpPost("add")]
         public async Task<IActionResult> AddPost([FromBody] PostInputModel inputModel)
         {
-            try
-            {
-                var category = context.PostCategories.SingleOrDefault(c => c.CategoryID == inputModel.CategoryID);
-                if (category == null)
-                {
-                    return BadRequest("Invalid category Id");
-                }
-
-                context.Posts.Add(new Post
-                {
-                    Title = inputModel.Title,
-                    Content = inputModel.Content,
-                    CategoryID = inputModel.CategoryID,
-                    PostedDate = DateTime.UtcNow,
-                    LastUpdatedDate = DateTime.UtcNow,
-                    UserID = HttpContext.Session.GetInt32("USER_LOGIN_KEY").Value
-                });
-
-                await context.SaveChangesAsync();
-
-                return Ok();
-            }
-            catch (DbUpdateException e)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError);
-            }
-        }
-
-        [HttpPut("{id}")] //Edit Post
-        public async Task<IActionResult> UpdatePostByID([FromBody] PostInputModel inputModel, int id) 
-        {
-            var foundPost = context.Posts.SingleOrDefault(p => p.PostID == id);
-            if (foundPost == null)
+            if (!context.PostCategories.Any(c => c.CategoryID == inputModel.CategoryID))
             {
                 return BadRequest("Invalid category Id");
             }
 
-            foundPost.Title = inputModel.Title;
-            foundPost.Content = inputModel.Content;
-            foundPost.CategoryID = inputModel.CategoryID;
-
+            context.Posts.Add(new Post
+            {
+                Title = inputModel.Title,
+                Content = inputModel.Content,
+                CategoryID = inputModel.CategoryID,
+                PostedDate = DateTime.UtcNow,
+                LastUpdatedDate = DateTime.UtcNow,
+                UserID = CurrentUserId
+            });
             await context.SaveChangesAsync();
-
             return Ok();
         }
 
-        [HttpDelete("{id}")] //Delete Post
-        public async Task<IActionResult> DeletePostByID(int id)
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> UpdatePostByID([FromBody] PostInputModel inputModel, int id)
         {
-            var foundPost = context.Posts.SingleOrDefault(p => p.PostID == id);
-            if(foundPost == null)
+            var post = context.Posts.SingleOrDefault(p => p.PostID == id);
+            if (post == null)
             {
-                return BadRequest();
+                return NotFound();
+            }
+            if (post.UserID != CurrentUserId)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden);
+            }
+            if (!context.PostCategories.Any(c => c.CategoryID == inputModel.CategoryID))
+            {
+                return BadRequest("Invalid category Id");
             }
 
-            context.Posts.Remove(foundPost);
+            post.Title = inputModel.Title;
+            post.Content = inputModel.Content;
+            post.CategoryID = inputModel.CategoryID;
+            post.LastUpdatedDate = DateTime.UtcNow;
             await context.SaveChangesAsync();
+            return Ok();
+        }
 
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeletePostByID(int id)
+        {
+            var post = context.Posts.SingleOrDefault(p => p.PostID == id);
+            if (post == null)
+            {
+                return NotFound();
+            }
+            if (post.UserID != CurrentUserId)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            context.Posts.Remove(post);
+            await context.SaveChangesAsync();
             return Ok();
         }
 
         [HttpPost("like")]
         public async Task<IActionResult> IncrementPostLike(int postId)
         {
-            var foundPost = context.Posts.SingleOrDefault(p => p.PostID == postId);
-            if (foundPost == null)
+            var updated = await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Posts SET Likes = Likes + 1 WHERE PostID = {postId}");
+            if (updated == 0)
             {
-                return BadRequest("Invalid post Id");
+                return NotFound();
             }
-
-            foundPost.Likes += 1;
-            await context.SaveChangesAsync();
-
-            return Ok(foundPost);
+            return Ok(ToResponse(context.Posts.Single(p => p.PostID == postId)));
         }
 
-        //CRUD for Post Comment
-
-        [HttpGet("listcomment")] // Show post list
-        public IEnumerable<PostComment> GetComment()
-        {
-            return context.Comments.ToList();
-        }
-
+        // ---------- 댓글 ----------
 
         [HttpPost("addcomment")]
-        public async Task<IActionResult> AddComment(
-            int postId,
-            [FromBody] PostCommentInputModel inputModel
-        )
+        public async Task<IActionResult> AddComment(int postId, [FromBody] PostCommentInputModel inputModel)
         {
-            try
+            if (!context.Posts.Any(p => p.PostID == postId))
             {
-                context.Comments.Add(new PostComment
-                {
-                    Content = inputModel.Content,
-                    CommentedDate = DateTime.UtcNow,
-                    LastUpdatedDate = DateTime.UtcNow,
-                    PostID = postId,
-                    UserID = HttpContext.Session.GetInt32("USER_LOGIN_KEY").Value
-                });
-
-                await context.SaveChangesAsync();
-
-                return Ok();
+                return NotFound();
             }
-            catch (DbUpdateException e)
+
+            context.Comments.Add(new PostComment
             {
-                return StatusCode(StatusCodes.Status500InternalServerError);
-            }
+                Content = inputModel.Content,
+                CommentedDate = DateTime.UtcNow,
+                LastUpdatedDate = DateTime.UtcNow,
+                PostID = postId,
+                UserID = CurrentUserId
+            });
+            await context.SaveChangesAsync();
+            return Ok();
         }
 
         [HttpPost("comment/like")]
         public async Task<IActionResult> IncrementCommentLike(int commentId)
         {
-            var foundComment = context.Comments.SingleOrDefault(c => c.CommentID == commentId);
-            if (foundComment == null)
+            var updated = await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Comments SET Likes = Likes + 1 WHERE CommentID = {commentId}");
+            if (updated == 0)
             {
-                return BadRequest("Invalid comment Id");
+                return NotFound();
             }
-
-            foundComment.Likes += 1;
-            await context.SaveChangesAsync();
-
-            return Ok(foundComment);
+            return Ok(ToResponse(context.Comments.Single(c => c.CommentID == commentId)));
         }
 
-        [HttpPut("comment/{id}")] //Edit Post
+        [HttpPut("comment/{id:int}")]
         public async Task<IActionResult> UpdateCommentByID([FromBody] PostCommentInputModel inputModel, int id)
         {
-            var foundComment = context.Comments.SingleOrDefault(c => c.CommentID == id);
-            if (foundComment == null)
+            var comment = context.Comments.SingleOrDefault(c => c.CommentID == id);
+            if (comment == null)
             {
-                return BadRequest("Invalid comment Id");
+                return NotFound();
+            }
+            if (comment.UserID != CurrentUserId)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden);
             }
 
-           
-            foundComment.Content = inputModel.Content;
-
+            comment.Content = inputModel.Content;
+            comment.LastUpdatedDate = DateTime.UtcNow;
             await context.SaveChangesAsync();
-
-            return Ok(foundComment);
+            return Ok(ToResponse(comment));
         }
 
-        [HttpDelete("comment/{id}")] //Delete Comment
+        [HttpDelete("comment/{id:int}")]
         public async Task<IActionResult> DeleteCommentByID(int id)
         {
-            var foundComment = context.Comments.SingleOrDefault(c => c.CommentID == id);
-            if (foundComment == null)
+            var comment = context.Comments.SingleOrDefault(c => c.CommentID == id);
+            if (comment == null)
             {
-                return BadRequest();
+                return NotFound();
+            }
+            if (comment.UserID != CurrentUserId)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            context.Comments.Remove(foundComment);
+            context.Comments.Remove(comment);
             await context.SaveChangesAsync();
-
             return Ok();
         }
     }
